@@ -1,0 +1,216 @@
+-- StarterGui > ScreenGui > LocalScript
+-- Glass UI with: Speed input, X-Ray, Fly, Fullbright, Remove Fog, Noclip, Delete Doors
+
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local remote = ReplicatedStorage:FindFirstChild("RequestDeleteDoors")
+
+-- ScreenGui
+local gui = Instance.new("ScreenGui")
+gui.Name = "DevUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- Main Frame
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 320, 0, 280)
+frame.Position = UDim2.new(0, 50, 0, 100)
+frame.BackgroundColor3 = Color3.fromRGB(255,255,255)
+frame.BackgroundTransparency = 0.3
+frame.BorderSizePixel = 0
+frame.Parent = gui
+
+-- Glass effect
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0,12)
+corner.Parent = frame
+
+local stroke = Instance.new("UIStroke")
+stroke.Thickness = 2
+stroke.Color = Color3.fromRGB(200,200,255)
+stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+stroke.Transparency = 0.5
+stroke.Parent = frame
+
+-- Title bar
+local titleBar = Instance.new("Frame")
+titleBar.Size = UDim2.new(1,0,0,30)
+titleBar.BackgroundColor3 = Color3.fromRGB(0,0,0)
+titleBar.BackgroundTransparency = 0.4
+titleBar.Parent = frame
+
+local titleLabel = Instance.new("TextLabel")
+titleLabel.Size = UDim2.new(1,-60,1,0)
+titleLabel.Position = UDim2.new(0,8,0,0)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Text = "Dev Tools"
+titleLabel.TextColor3 = Color3.new(1,1,1)
+titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+titleLabel.Parent = titleBar
+
+-- Minimize + Close
+local function makeBtn(txt,pos)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0,24,0,24)
+	b.Position = pos
+	b.Text = txt
+	b.Font = Enum.Font.SourceSansBold
+	b.TextScaled = true
+	b.BackgroundColor3 = Color3.fromRGB(50,50,50)
+	b.TextColor3 = Color3.new(1,1,1)
+	local c = Instance.new("UICorner",b)
+	c.CornerRadius = UDim.new(0,4)
+	b.Parent = titleBar
+	return b
+end
+local minimizeBtn = makeBtn("–",UDim2.new(1,-56,0,3))
+local closeBtn = makeBtn("X",UDim2.new(1,-28,0,3))
+closeBtn.BackgroundColor3 = Color3.fromRGB(150,40,40)
+
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1,0,1,-30)
+content.Position = UDim2.new(0,0,0,30)
+content.BackgroundTransparency = 1
+content.Parent = frame
+
+-- Helper: make buttons
+local function makeActionBtn(text,y,color)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0,280,0,28)
+	btn.Position = UDim2.new(0,20,0,y)
+	btn.Text = text
+	btn.TextColor3 = Color3.new(1,1,1)
+	btn.BackgroundColor3 = color or Color3.fromRGB(80,80,80)
+	btn.Parent = content
+	local c = Instance.new("UICorner",btn); c.CornerRadius = UDim.new(0,6)
+	return btn
+end
+
+-- Speed Input
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Text = "Speed:"
+speedLabel.Size = UDim2.new(0,60,0,24)
+speedLabel.Position = UDim2.new(0,20,0,8)
+speedLabel.BackgroundTransparency = 1
+speedLabel.TextColor3 = Color3.new(1,1,1)
+speedLabel.Parent = content
+
+local speedBox = Instance.new("TextBox")
+speedBox.Size = UDim2.new(0,200,0,24)
+speedBox.Position = UDim2.new(0,80,0,8)
+speedBox.Text = "16"
+speedBox.BackgroundColor3 = Color3.fromRGB(60,60,60)
+speedBox.TextColor3 = Color3.new(1,1,1)
+speedBox.Parent = content
+local sbc = Instance.new("UICorner",speedBox); sbc.CornerRadius = UDim.new(0,6)
+
+speedBox.FocusLost:Connect(function()
+	local val = tonumber(speedBox.Text)
+	if val and player.Character and player.Character:FindFirstChild("Humanoid") then
+		player.Character.Humanoid.WalkSpeed = val
+	end
+end)
+
+-- Buttons
+local flyBtn = makeActionBtn("Fly: OFF",40)
+local xrayBtn = makeActionBtn("X-Ray: OFF",76)
+local fullbrightBtn = makeActionBtn("Enable Fullbright",112)
+local fogBtn = makeActionBtn("Remove Fog",148,Color3.fromRGB(120,60,120))
+local noclipBtn = makeActionBtn("Noclip: OFF",184)
+local delBtn = makeActionBtn("Delete workspace.GAME.Doors",220,Color3.fromRGB(150,40,40))
+
+-- Features
+local flying = false
+flyBtn.MouseButton1Click:Connect(function()
+	flying = not flying
+	flyBtn.Text = "Fly: "..(flying and "ON" or "OFF")
+end)
+RunService.RenderStepped:Connect(function()
+	if flying and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+		local hrp = player.Character.HumanoidRootPart
+		local dir = Vector3.zero
+		if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir+=workspace.CurrentCamera.CFrame.LookVector end
+		if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir-=workspace.CurrentCamera.CFrame.LookVector end
+		if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir+=Vector3.new(0,1,0) end
+		if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then dir-=Vector3.new(0,1,0) end
+		hrp.Velocity = dir*50
+	end
+end)
+
+local xray=false
+xrayBtn.MouseButton1Click:Connect(function()
+	xray = not xray
+	xrayBtn.Text = "X-Ray: "..(xray and "ON" or "OFF")
+	for _,v in pairs(workspace:GetDescendants()) do
+		if v:IsA("BasePart") and v.Transparency<0.5 then
+			v.LocalTransparencyModifier = xray and 0.5 or 0
+		end
+	end
+end)
+
+fullbrightBtn.MouseButton1Click:Connect(function()
+	Lighting.Brightness = 2
+	Lighting.ClockTime = 14
+	Lighting.FogEnd = 100000
+	Lighting.GlobalShadows = false
+end)
+
+fogBtn.MouseButton1Click:Connect(function()
+	Lighting.FogEnd = 100000
+end)
+
+local noclip=false
+noclipBtn.MouseButton1Click:Connect(function()
+	noclip=not noclip
+	noclipBtn.Text="Noclip: "..(noclip and "ON" or "OFF")
+end)
+RunService.Stepped:Connect(function()
+	if noclip and player.Character then
+		for _,part in pairs(player.Character:GetDescendants()) do
+			if part:IsA("BasePart") then part.CanCollide=false end
+		end
+	end
+end)
+
+delBtn.MouseButton1Click:Connect(function()
+	if remote then
+		remote:FireServer()
+	end
+end)
+
+-- Dragging
+local dragging,dragStart,startPos
+titleBar.InputBegan:Connect(function(input)
+	if input.UserInputType==Enum.UserInputType.MouseButton1 then
+		dragging=true
+		dragStart=input.Position
+		startPos=frame.Position
+	end
+end)
+titleBar.InputEnded:Connect(function(input)
+	if input.UserInputType==Enum.UserInputType.MouseButton1 then
+		dragging=false
+	end
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType==Enum.UserInputType.MouseMovement) then
+		local delta=input.Position-dragStart
+		frame.Position=UDim2.new(startPos.X.Scale,startPos.X.Offset+delta.X,startPos.Y.Scale,startPos.Y.Offset+delta.Y)
+	end
+end)
+
+-- Minimize + Close
+local minimized=false
+minimizeBtn.MouseButton1Click:Connect(function()
+	minimized=not minimized
+	content.Visible=not minimized
+	frame.Size= minimized and UDim2.new(0,320,0,30) or UDim2.new(0,320,0,280)
+end)
+closeBtn.MouseButton1Click:Connect(function()
+	gui:Destroy()
+end)
